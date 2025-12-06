@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Car Park Finder</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <!-- Leaflet map CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <!-- Leaflet map JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <style>
+    :root {
+      --deep-navy: #0B1F3B;
+      --teal-blue: #1ACFB3;
+      --soft-mint: #A7D6D7;
+      --warm-yellow: #F5C543;
+      --off-white: #F9F9F3;
+      --text-main: #0B1F3B;
+      --muted: #5c6b80;
+      --border: #d7dde5;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--off-white);
+      color: var(--text-main);
+      font-family: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: "Montserrat", sans-serif;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* LAYOUT */
+
+    header {
+      background: var(--deep-navy);
+      color: #fff;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    nav {
+      display: flex;
+      gap: 16px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-family: "Montserrat", sans-serif;
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      padding: 6px 10px;
+    }
+
+    .nav-btn.active,
+    .nav-btn:hover {
+      border-bottom: 2px solid var(--warm-yellow);
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 40px;
+    }
+
+    section {
+      display: none;
+      margin-bottom: 40px;
+    }
+
+    section.active {
+      display: block;
+    }
+
+    .section-header {
+      margin-bottom: 12px;
+    }
+
+    .section-header h2 {
+      font-size: 26px;
+      margin-bottom: 4px;
+    }
+
+    .section-header p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* BACK BUTTON */
+
+    .back-btn {
+      background: var(--teal-blue);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: var(--deep-navy);
+      font-family: "Montserrat", sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    .back-btn:hover {
+      background: var(--soft-mint);
+    }
+
+    /* HOME / HERO */
+
+    .hero {
+      margin-top: 20px;
+      position: relative;
+      height: 420px;
+      border-radius: 8px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url("Park.jpg");
+      background-size: cover;
+      background-position: center bottom;
+      background-repeat: no-repeat;
+      filter: brightness(0.55);
+    }
+
+    @media (max-width: 768px) {
+      .hero { height: 300px; }
+    }
+
+    @media (max-width: 480px) {
+      .hero { height: 240px; }
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      color: #fff;
+      background: linear-gradient(
+        90deg,
+        rgba(11, 31, 59, 0.9),
+        rgba(11, 31, 59, 0.3)
+      );
+    }
+
+    .hero-title {
+      font-size: 32px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .hero-subtitle {
+      font-size: 15px;
+      max-width: 430px;
+      margin-bottom: 20px;
+      color: #eef3ff;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--warm-yellow);
+      color: var(--deep-navy);
+      font-family: "Montserrat", sans-serif;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(0.95);
+    }
+
+    .hero-mini {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    /* Quick Search */
+
+    .quick-search {
+      background: #fff;
+      margin-top: 26px;
+      padding: 18px;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(11, 31, 59, 0.08);
+    }
+
+    .quick-search label {
+      font-weight: 600;
+      font-size: 14px;
+      margin-right: 4px;
+    }
+
+    .quick-search input {
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      min-width: 200px;
+      font-size: 14px;
+    }
+
+    .btn-ghost {
+      border-radius: 4px;
+      border: 1px solid var(--soft-mint);
+      background: var(--soft-mint);
+      color: var(--deep-navy);
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: "Montserrat", sans-serif;
+    }
+
+    .btn-ghost:hover {
+      background: var(--teal-blue);
+      border-color: var(--teal-blue);
+      color: var(--deep-navy);
+    }
+
+    /* Feature grid */
+
+    .features-grid {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .feature-card {
+      border-radius: 10px;
+      background: #fff;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .feature-card h3 {
+      font-size: 15px;
+      margin-bottom: 6px;
+      color: var(--deep-navy);
+    }
+
+    .feature-tag {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--soft-mint);
+      color: var(--deep-navy);
+    }
+
+    /* MAP PAGE */
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    #parkingMap {
+      height: 420px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(11, 31, 59, 0.15);
+      background: #ddd;
+    }
+
+    .map-details {
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(11, 31, 59, 0.08);
+    }
+
+    .filter-row {
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border-radius: 16px;
+      padding: 6px 10px;
+      border: 1px solid var(--teal-blue);
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chip.active,
+    .chip:hover {
+      background: var(--teal-blue);
+      color: var(--deep-navy);
+    }
+
+    .carpark-table-wrapper {
+      margin-top: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    #carparkTable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    #carparkTable th,
+    #carparkTable td {
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    #carparkTable thead {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 2;
+      font-weight: bold;
+    }
+
+    /* BOOKING PAGE */
+
+    .booking-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+    }
+
+    form.booking-form {
+      background: #fff;
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 4px 14px rgba(11, 31, 59, 0.08);
+      font-size: 14px;
+    }
+
+    .form-row {
+      margin-bottom: 10px;
+    }
+
+    .form-row label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .form-row input,
+    .form-row select {
+      width: 100%;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 14px;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .booking-summary {
+      background: #fff;
+      border-radius: 8px;
+      padding: 18px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+    }
+
+    .summary-line {
+      margin-bottom: 6px;
+    }
+
+    .summary-highlight {
+      font-weight: 600;
+      color: var(--deep-navy);
+    }
+
+    /* SUPPORT PAGE */
+
+    .support-layout {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+      font-size: 14px;
+    }
+
+    .faq-q {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .faq-a {
+      display: none;
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .issue-form .form-row textarea {
+      width: 100%;
+      min-height: 80px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    /* TERMS PAGE */
+
+    .terms-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .terms-card h3 {
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 900px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .map-layout,
+      .booking-grid,
+      .support-layout {
+        grid-template-columns: 1fr;
+      }
+      main {
+        padding-inline: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CAR PARK FINDER</div>
+  <nav>
+    <button class="nav-btn active" data-target="home">Home</button>
+    <button class="nav-btn" data-target="map">Map</button>
+    <button class="nav-btn" data-target="booking">Booking</button>
+    <button class="nav-btn" data-target="support">Support</button>
+    <button class="nav-btn" data-target="terms">T&amp;Cs</button>
+  </nav>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="home" class="active">
+    <div class="section-header">
+      <h2>Welcome to Car Park Finder</h2>
+      <p>Quickly find safe, available parking near you and reserve a slot before you arrive.</p>
+    </div>
+
+    <div class="hero">
+      <div class="hero-overlay">
+        <div class="hero-title">Find parking in seconds</div>
+        <p class="hero-subtitle">
+          Check availability, compare prices and reserve a secure space in your preferred car park around the city.
+        </p>
+        <div class="hero-actions">
+          <button id="heroFindBtn" class="btn-primary">Find nearby parking</button>
+          <span class="hero-mini">Powered by live availability &amp; GPS guidance.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Search -->
+    <div class="quick-search">
+      <div>
+        <label for="quickLocation">Quick search</label>
+        <input type="text" id="quickLocation" placeholder="Enter location or car park name" />
+      </div>
+      <button id="quickSearchBtn" class="btn-primary">Search</button>
+    </div>
+
+    <!-- Feature Grid -->
+    <div class="features-grid">
+      <article class="feature-card">
+        <span class="feature-tag">Discovery</span>
+        <h3>Find nearby parking with live availability</h3>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Filters</span>
+        <h3>Smart filters for price, time &amp; type</h3>
+        <p>Filter indoor or outdoor parking, EV bays, maximum price and walking distance to your destination.</p>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Booking</span>
+        <h3>Reserve &amp; pay in advance</h3>
+        <p>Choose your preferred timeslot, book securely and receive a digital ticket with directions.</p>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Reminders</span>
+        <h3>Parking reminders &amp; extensions</h3>
+        <p>Get notified before your parking expires and extend your stay directly from the app.</p>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Safety</span>
+        <h3>Safety rating &amp; CCTV information</h3>
+        <p>Check lighting, CCTV coverage and user safety ratings to pick the best-reviewed car parks.</p>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Extras</span>
+        <h3>EV charging &amp; loyalty</h3>
+        <p>Highlight EV charging bays and reward frequent users with discounts and loyalty points.</p>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Navigation</span>
+        <h3>Voice-guided route to your space</h3>
+        <p>Integrate with map navigation so drivers get step-by-step voice guidance to the selected car park.</p>
+      </article>
+
+      <article class="feature-card">
+        <span class="feature-tag">Feedback</span>
+        <h3>Report issues instantly</h3>
+        <p>Allow users to flag problems like blocked spots or broken machines for quick action by support.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="map">
+    <div class="section-header">
+      <h2>Map &amp; Nearby Car Parks</h2>
+      <p>View nearby car parks, see directions and filter by type, levels and CCTV.</p>
+    </div>
+
+    <button class="back-btn" onclick="showSection('home')">← Back</button>
+
+    <div class="map-layout">
+      <div id="parkingMap"></div>
+
+      <div class="map-details">
+        <h3 style="margin-bottom:8px;">Filters</h3>
+        <div class="filter-row">
+          <button class="chip active" data-filter="all">All</button>
+          <!-- Type of car park -->
+          <button class="chip" data-filter="free">Free car parks</button>
+          <button class="chip" data-filter="pay_display">Pay &amp; Display</button>
+          <button class="chip" data-filter="pay_on_foot">Pay on Foot</button>
+          <!-- Levels -->
+          <button class="chip" data-filter="surface">Surface only</button>
+          <button class="chip" data-filter="mscp">MSCP</button>
+          <!-- CCTV -->
+          <button class="chip" data-filter="cctv_yes">CCTV Yes</button>
+          <button class="chip" data-filter="cctv_no">CCTV No</button>
+        </div>
+
+        <h3 style="margin-top:8px;">Car Park Overview</h3>
+        <div class="carpark-table-wrapper">
+          <table id="carparkTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Area</th>
+                <th>Spaces</th>
+                <th>Type of car park</th>
+                <th>Levels</th>
+                <th>CCTV</th>
+                <th>Book</th>
+              </tr>
+            </thead>
+            <tbody id="carparkTableBody">
+              <!-- filled in JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOKING -->
+  <section id="booking">
+    <div class="section-header">
+      <h2>Booking</h2>
+      <p>Select your timeslot, choose a specific space, pay and get a digital parking ticket.</p>
+    </div>
+
+    <button class="back-btn" onclick="showSection(lastSection)">← Back</button>
+
+    <div class="booking-grid">
+      <form id="bookingForm" class="booking-form">
+        <div class="form-row">
+          <label for="bookingCarpark">Car park</label>
+          <select id="bookingCarpark">
+            <option value="">Select a car park…</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="bookingDate">Select date</label>
+          <input type="date" id="bookingDate" required />
+        </div>
+
+        <div class="form-row">
+          <label for="bookingFrom">Start time</label>
+          <input type="time" id="bookingFrom" required />
+        </div>
+
+        <div class="form-row">
+          <label for="bookingTo">End time</label>
+          <input type="time" id="bookingTo" required />
+        </div>
+
+        <div class="form-row">
+          <label for="slotSelect">Choose space</label>
+          <select id="slotSelect">
+            <option value="">Select a space…</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label>Payment method</label>
+          <div class="radio-row">
+            <label><input type="radio" name="pay" value="card" checked /> Card</label>
+            <label><input type="radio" name="pay" value="wallet" /> Wallet</label>
+            <label><input type="radio" name="pay" value="paypal" /> PayPal</label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <button type="submit" class="btn-primary">Confirm booking</button>
+        </div>
+
+        <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+          By booking you accept our Terms &amp; Conditions and Privacy Policy.
+        </p>
+      </form>
+
+      <div class="booking-summary" id="bookingSummary">
+        <h3 style="margin-bottom:8px;">Booking summary</h3>
+        <p class="summary-line">
+          Car park: <span class="summary-highlight" id="summaryCarpark">(none)</span>
+        </p>
+        <p class="summary-line">
+          Date: <span id="summaryDate">–</span>
+        </p>
+        <p class="summary-line">
+          Time: <span id="summaryTime">–</span>
+        </p>
+        <p class="summary-line">
+          Space: <span id="summarySlot">No space selected</span>
+        </p>
+        <p class="summary-line">
+          Payment type: <span id="summaryPay">Card</span>
+        </p>
+
+        <p style="margin-top:10px;">
+          Once confirmed, you’ll receive a <span class="summary-highlight">digital ticket</span> with a QR code and
+          voice directions to your assigned space.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUPPORT -->
+  <section id="support">
+    <div class="section-header">
+      <h2>Support</h2>
+      <p>Find answers quickly, report problems or contact the helpdesk.</p>
+    </div>
+
+    <button class="back-btn" onclick="showSection(lastSection)">← Back</button>
+
+    <div class="support-layout">
+      <div>
+        <h3 style="margin-bottom:8px;">FAQs</h3>
+
+        <div class="faq-item">
+          <div class="faq-q">How do I extend my parking time?</div>
+          <div class="faq-a">Open your active booking, tap “Extend time” and select the new end time. You will see any extra cost before confirming.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">What if all spaces are full when I arrive?</div>
+          <div class="faq-a">Your reservation holds a space for the time you booked. If there is a problem, contact support and we’ll move you to a nearby car park where possible.</div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-q">Can I cancel a booking?</div>
+          <div class="faq-a">Yes. Most car parks allow free cancellation up to 30 minutes before your start time. Check the rules shown during booking.</div>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:8px;">Report a problem</h3>
+        <form id="issueForm" class="issue-form">
+          <div class="form-row">
+            <label for="issueType">Issue type</label>
+            <select id="issueType">
+              <option>Blocked space</option>
+              <option>Broken payment machine</option>
+              <option>Lighting / safety concern</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="issueDetails">Details</label>
+            <textarea id="issueDetails" placeholder="Describe what happened..."></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary">Submit issue</button>
+        </form>
+
+        <div style="margin-top:16px;font-size:13px;">
+          <strong>Contact helpdesk</strong><br />
+          Email: support@carparkfinder.app<br />
+          Phone: +44 (0)1234 567890
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TERMS -->
+  <section id="terms">
+    <div class="section-header">
+      <h2>Terms &amp; Conditions &amp; Privacy</h2>
+      <p>Key information about how the Car Park Finder prototype handles bookings and data.</p>
+    </div>
+
+    <button class="back-btn" onclick="showSection(lastSection)">← Back</button>
+
+    <div class="terms-card">
+      <h3>Terms &amp; Conditions</h3>
+      <p>
+        This prototype is for demonstration and coursework purposes only. Prices, availability and car park names are
+        sample data and not live information. Users remain responsible for obeying local parking rules and signage.
+      </p>
+
+      <h3>Privacy Policy</h3>
+      <p>
+        In a real deployment, we would only collect the data needed to manage bookings (such as email, vehicle
+        registration and payment details), stored securely and never shared with third parties without consent.
+      </p>
+
+      <h3>Safety &amp; Accessibility</h3>
+      <p>
+        Car Park Finder aims to highlight lighting, CCTV coverage and accessible bays so drivers can choose spaces that
+        match their needs. Always follow on-site instructions from operators and emergency services.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2025 Car Park Finder – Prototype for educational use.
+</footer>
+
+<script>
+  // NAVIGATION + BACK LOGIC
+  const navButtons = document.querySelectorAll(".nav-btn");
+  const sections = document.querySelectorAll("main section");
+  let lastSection = "home";
+
+  function showSection(id) {
+    const current = document.querySelector("section.active");
+    if (current && current.id !== id) {
+      lastSection = current.id;
+    }
+
+    sections.forEach(sec =>
+      sec.classList.toggle("active", sec.id === id)
+    );
+    navButtons.forEach(btn =>
+      btn.classList.toggle("active", btn.dataset.target === id)
+    );
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (id === "map") {
+      setTimeout(() => {
+        initParkingMap();
+        if (window.map) window.map.invalidateSize();
+      }, 120);
+    }
+  }
+
+  navButtons.forEach(btn => {
+    btn.addEventListener("click", () => showSection(btn.dataset.target));
+  });
+
+  // HERO "Find parking" -> Map
+  document.getElementById("heroFindBtn").addEventListener("click", () => {
+    showSection("map");
+  });
+
+  // 🔍 QUICK SEARCH – go to map + zoom to location + filter table
+  function quickSearch() {
+    const input = document.getElementById("quickLocation");
+    const query = (input.value || "").trim().toLowerCase();
+    if (!query) {
+      showSection("map");
+      return;
+    }
+
+    // switch to map
+    showSection("map");
+
+    // wait a bit for map to be visible + initialised
+    setTimeout(() => {
+      if (!window.map || !window.carParkMarkers) return;
+
+      // filter table rows
+      const rows = document.querySelectorAll("#carparkTableBody tr");
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(query) ? "" : "none";
+      });
+
+      // find first matching marker by name or area
+      const match = window.carParkMarkers.find(item => {
+        const name = (item.data.name || "").toLowerCase();
+        const area = (item.data.area || "").toLowerCase();
+        return name.includes(query) || area.includes(query);
+      });
+
+      if (match) {
+        map.setView([match.data.lat, match.data.lng], 16);
+        match.marker.openPopup();
+      }
+    }, 250);
+  }
+
+  document.getElementById("quickSearchBtn").addEventListener("click", quickSearch);
+  document.getElementById("quickLocation").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      quickSearch();
+    }
+  });
+
+  // MAP FILTER CHIPS – filter by type / levels / CCTV
+  const chips = document.querySelectorAll(".chip");
+
+  function applyFilter(filterKey) {
+    const rows = document.querySelectorAll("#carparkTableBody tr");
+    const carParks = window.carParks || [];
+    const markers = window.carParkMarkers || [];
+
+    rows.forEach((row, index) => {
+      const p = carParks[index];
+      if (!p) return;
+
+      const type = (p.type || "").toLowerCase();     // "free", "pay and display", "pay on foot"
+      const level = (p.level || "").toLowerCase();   // "surface", "mscp"
+      const cctv = (p.cctv || "").toLowerCase();     // "yes", "no"
+
+      let match = true;
+
+      if (filterKey === "free") {
+        match = type.includes("free");
+      } else if (filterKey === "pay_display") {
+        match = type.includes("pay and display");
+      } else if (filterKey === "pay_on_foot") {
+        match = type.includes("pay on foot");
+      } else if (filterKey === "surface") {
+        match = level.includes("surface");
+      } else if (filterKey === "mscp") {
+        match = level.includes("mscp");
+      } else if (filterKey === "cctv_yes") {
+        match = cctv === "yes";
+      } else if (filterKey === "cctv_no") {
+        match = cctv === "no";
+      }
+
+      // TABLE: show/hide row
+      if (filterKey === "all" || match) {
+        row.style.display = "";
+      } else {
+        row.style.display = "none";
+      }
+
+      // MAP: show/hide marker
+      if (markers[index] && markers[index].marker) {
+        const marker = markers[index].marker;
+        if (filterKey === "all" || match) {
+          if (!map.hasLayer(marker)) marker.addTo(map);
+        } else {
+          if (map.hasLayer(marker)) map.removeLayer(marker);
+        }
+      }
+    });
+  }
+
+  chips.forEach(chip => {
+    chip.addEventListener("click", () => {
+      chips.forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      const filterKey = chip.dataset.filter;
+      applyFilter(filterKey);
+    });
+  });
+
+  // BOOKING – update summary live + spaces per car park
+  const bookingCarpark = document.getElementById("bookingCarpark");
+  const bookingDate = document.getElementById("bookingDate");
+  const bookingFrom = document.getElementById("bookingFrom");
+  const bookingTo = document.getElementById("bookingTo");
+  const slotSelect = document.getElementById("slotSelect");
+  const payRadios = document.querySelectorAll("input[name='pay']");
+
+  function populateSpacesFor(carparkName) {
+    slotSelect.innerHTML = '<option value="">Select a space…</option>';
+    if (!carparkName || !window.carParks) return;
+    const cp = window.carParks.find(p => p.name === carparkName);
+    if (!cp) return;
+    const totalSpaces = parseInt(cp.spaces, 10) || 10;
+    const maxSpaces = Math.min(totalSpaces, 30);
+    for (let i = 1; i <= maxSpaces; i++) {
+      const label = "Space " + i;
+      const opt = new Option(label, label);
+      slotSelect.add(opt);
+    }
+  }
+
+  function updateSummary() {
+    document.getElementById("summaryCarpark").textContent =
+      bookingCarpark.value || "(none)";
+    document.getElementById("summarySlot").textContent =
+      slotSelect.value || "No space selected";
+    document.getElementById("summaryDate").textContent =
+      bookingDate.value || "–";
+    document.getElementById("summaryTime").textContent =
+      (bookingFrom.value || "--:--") + " to " + (bookingTo.value || "--:--");
+    const selectedPay =
+      Array.from(payRadios).find(r => r.checked)?.value || "card";
+    document.getElementById("summaryPay").textContent =
+      selectedPay.charAt(0).toUpperCase() + selectedPay.slice(1);
+  }
+
+  bookingCarpark.addEventListener("change", () => {
+    populateSpacesFor(bookingCarpark.value);
+    updateSummary();
+  });
+  [bookingDate, bookingFrom, bookingTo, slotSelect].forEach(el =>
+    el.addEventListener("change", updateSummary)
+  );
+  payRadios.forEach(r => r.addEventListener("change", updateSummary));
+
+  document.getElementById("bookingForm").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!bookingCarpark.value) {
+      alert("Please select a car park first.");
+      return;
+    }
+    if (!slotSelect.value) {
+      alert("Please choose a space inside the car park.");
+      return;
+    }
+    updateSummary();
+    alert(
+      "Booking confirmed for " +
+      bookingCarpark.value +
+      " (" +
+      slotSelect.value +
+      "). Prototype only."
+    );
+  });
+
+  // shared function from Map + table "Book" buttons
+  function goToBooking(name) {
+    let option = Array.from(bookingCarpark.options).find(o => o.value === name);
+    if (!option) {
+      option = new Option(name, name);
+      bookingCarpark.add(option);
+    }
+    bookingCarpark.value = name;
+    populateSpacesFor(name);
+    showSection("booking");
+    updateSummary();
+  }
+  window.goToBooking = goToBooking;
+
+  // FAQ toggle
+  document.querySelectorAll(".faq-item").forEach(item => {
+    const q = item.querySelector(".faq-q");
+    const a = item.querySelector(".faq-a");
+    q.addEventListener("click", () => {
+      a.style.display = a.style.display === "block" ? "none" : "block";
+    });
+  });
+
+  // Report issue form
+  document.getElementById("issueForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    alert("Thank you. Your issue has been reported (prototype).");
+    this.reset();
+  });
+
+  // Build table with important CSV fields (Name, Area, Spaces, Type, Levels, CCTV)
+  function renderImportantCarparkTable() {
+    const body = document.getElementById("carparkTableBody");
+    if (!body || !window.carParks) return;
+    body.innerHTML = "";
+    window.carParks.forEach(p => {
+      const tr = document.createElement("tr");
+
+      const name = p.name || "Unknown";
+      const area = p.area || "";
+      const spaces = p.spaces || "";
+      const type = p.type || "";
+      const level = p.level || "";
+      let cctvRaw = (p.cctv || p.CCTV || "").toString().toLowerCase();
+      let cctvDisplay = "";
+      if (["yes", "y", "true", "1"].includes(cctvRaw)) {
+        cctvDisplay = "Yes";
+      } else if (["no", "n", "false", "0"].includes(cctvRaw)) {
+        cctvDisplay = "No";
+      }
+
+      tr.innerHTML = `
+        <td>${name}</td>
+        <td>${area}</td>
+        <td>${spaces}</td>
+        <td>${type}</td>
+        <td>${level}</td>
+        <td>${cctvDisplay}</td>
+        <td><button class="btn-ghost" onclick="goToBooking('${name.replace(/'/g,"\\'")}')">Book</button></td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+</script>
+
+<!-- MAP FUNCTIONALITY -->
+<script>
+  let map;
+  let mapInitialised = false;
+
+  function initParkingMap() {
+    if (mapInitialised) return;
+
+    map = L.map('parkingMap').setView([51.462, -2.579], 12);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const carParks = [
+  {
+    name: "Wapping Wharf",
+    lat: 51.45061,
+    lng: -2.604517,
+    spaces: "600",
+    facility: "B",
+    area: "Docks Estate Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Maritime Heritage Centre",
+    lat: 51.451201,
+    lng: -2.615316,
+    spaces: "173",
+    facility: "B",
+    area: "Docks Estate Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Queen Square",
+    lat: 51.45316,
+    lng: -2.602131,
+    spaces: "40",
+    facility: "B",
+    area: "Central Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Brunswick Square",
+    lat: 51.460899,
+    lng: -2.592703,
+    spaces: "44",
+    facility: "B",
+    area: "Broadmead",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Harden Road, Stockwood",
+    lat: 51.422424,
+    lng: -2.54357,
+    spaces: "32",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Machin Road, Henbury",
+    lat: 51.498575,
+    lng: -2.623423,
+    spaces: "68",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Derby Street, Redfield",
+    lat: 51.458253,
+    lng: -2.565386,
+    spaces: "31",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Beechwood Road, Fishponds",
+    lat: 51.482559,
+    lng: -2.526788,
+    spaces: "29",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Queens Road, Withywood",
+    lat: 51.403651,
+    lng: -2.613995,
+    spaces: "25",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Clifton Down",
+    lat: 51.464784,
+    lng: -2.615036,
+    spaces: "162",
+    facility: "C",
+    area: "Clifton & Durdham Downs",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "No",
+  },
+  {
+    name: "Frog Lane",
+    lat: 51.410522,
+    lng: -2.534606,
+    spaces: "68",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Callington Road",
+    lat: 51.430347,
+    lng: -2.550231,
+    spaces: "32",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Broadmead NCP",
+    lat: 51.45909,
+    lng: -2.587594,
+    spaces: "355",
+    facility: "B",
+    area: "Broadmead",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "No",
+  },
+  {
+    name: "St James Barton",
+    lat: 51.4589,
+    lng: -2.592942,
+    spaces: "299",
+    facility: "B",
+    area: "Broadmead",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "Yes",
+  },
+  {
+    name: "Cabot Circus",
+    lat: 51.460455,
+    lng: -2.583703,
+    spaces: "2500",
+    facility: "C",
+    area: "Broadmead",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Nelson Street NCP",
+    lat: 51.456279,
+    lng: -2.593369,
+    spaces: "532",
+    facility: "B",
+    area: "Broadmead",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Portwall Lane",
+    lat: 51.451351,
+    lng: -2.581587,
+    spaces: "197",
+    facility: "B",
+    area: "Central Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "Yes",
+  },
+  {
+    name: "College Street, BS1 5UY",
+    lat: 51.451686,
+    lng: -2.597037,
+    spaces: "96",
+    facility: "B",
+    area: "Central Area",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Lower Guinea Street",
+    lat: 51.44895,
+    lng: -2.590861,
+    spaces: "26",
+    facility: "A",
+    area: "Central Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Brunel Lock, Hotwells",
+    lat: 51.449816,
+    lng: -2.622367,
+    spaces: "44",
+    facility: "A",
+    area: "Clifton & Hotwells",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Mardyke Wharf",
+    lat: 51.451742,
+    lng: -2.624382,
+    spaces: "80",
+    facility: "A",
+    area: "Clifton & Hotwells",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Oldfield Place, Hotwells",
+    lat: 51.451396,
+    lng: -2.620663,
+    spaces: "17",
+    facility: "A",
+    area: "Clifton & Hotwells",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Charles Place, Hotwells",
+    lat: 51.450713,
+    lng: -2.619451,
+    spaces: "24",
+    facility: "A",
+    area: "Clifton & Hotwells",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Cottage Inn, Hotwells",
+    lat: 51.449803,
+    lng: -2.618787,
+    spaces: "30",
+    facility: "A",
+    area: "Clifton & Hotwells",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Little Paradise, Bedminster",
+    lat: 51.446634,
+    lng: -2.596294,
+    spaces: "89",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "Yes",
+  },
+  {
+    name: "Hereford Street, Bedminster",
+    lat: 51.442305,
+    lng: -2.591516,
+    spaces: "47",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Diamond Street, Bedminster",
+    lat: 51.4411,
+    lng: -2.592163,
+    spaces: "29",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "McCadam Way",
+    lat: 51.439446,
+    lng: -2.591561,
+    spaces: "23",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Asda, Bedminster",
+    lat: 51.438363,
+    lng: -2.606327,
+    spaces: "220",
+    facility: "C",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "Yes",
+  },
+  {
+    name: "Chalks Road, Redfield",
+    lat: 51.457157,
+    lng: -2.555071,
+    spaces: "28",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Gardiner Haskins",
+    lat: 51.45472,
+    lng: -2.583217,
+    spaces: "150",
+    facility: "C",
+    area: "Central Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "West End",
+    lat: 51.457768,
+    lng: -2.608016,
+    spaces: "1081",
+    facility: "B",
+    area: "Central Area",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Jacobs Wells Road",
+    lat: 51.456552,
+    lng: -2.608817,
+    spaces: "250",
+    facility: "C",
+    area: "Central Area",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Rupert Street",
+    lat: 51.455237,
+    lng: -2.594175,
+    spaces: "434",
+    facility: "B",
+    area: "Central Area",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Lower Castle Street",
+    lat: 51.457716,
+    lng: -2.587101,
+    spaces: "366",
+    facility: "C",
+    area: "Broadmead",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Bristol 1st Hotel, BS1 6BQ",
+    lat: 51.454751,
+    lng: -2.592128,
+    spaces: "85",
+    facility: "C",
+    area: "Broadmead",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Park Street",
+    lat: 51.454692,
+    lng: -2.600291,
+    spaces: "481",
+    facility: "B",
+    area: "Central Area",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Ducie Road, Lawrence Hill",
+    lat: 51.458081,
+    lng: -2.567068,
+    spaces: "79",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Temple Meads",
+    lat: 51.449098,
+    lng: -2.579796,
+    spaces: "923",
+    facility: "C",
+    area: "Central Area",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "M&S Broadmead",
+    lat: 51.457765,
+    lng: -2.58782,
+    spaces: "250",
+    facility: "C",
+    area: "Broadmead",
+    type: "Pay on Foot",
+    level: "MSCP",
+    cctv: "Yes",
+  },
+  {
+    name: "Easton Road",
+    lat: 51.46157,
+    lng: -2.56549,
+    spaces: "42",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Machin Road, Henbury (Shoppers)",
+    lat: 51.498727,
+    lng: -2.623498,
+    spaces: "30",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Lawrence Hill",
+    lat: 51.460626,
+    lng: -2.566807,
+    spaces: "150",
+    facility: "B",
+    area: "District Car Parks",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "St Philip's Road",
+    lat: 51.459482,
+    lng: -2.56337,
+    spaces: "26",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Bath Road",
+    lat: 51.44606,
+    lng: -2.565696,
+    spaces: "41",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Fitzhardinge Road",
+    lat: 51.458892,
+    lng: -2.603524,
+    spaces: "18",
+    facility: "A",
+    area: "Clifton & Durdham Downs",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Stapleton Road, Easton",
+    lat: 51.468754,
+    lng: -2.571659,
+    spaces: "16",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Dovercourt Road",
+    lat: 51.489909,
+    lng: -2.564614,
+    spaces: "31",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Hereford Street, Bedminster (Shop)",
+    lat: 51.442283,
+    lng: -2.591328,
+    spaces: "30",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Lower Guinea Street (Shop)",
+    lat: 51.448905,
+    lng: -2.590673,
+    spaces: "17",
+    facility: "A",
+    area: "Central Area",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Westbury Hill",
+    lat: 51.492216,
+    lng: -2.62019,
+    spaces: "80",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Jubilee Road",
+    lat: 51.494506,
+    lng: -2.595978,
+    spaces: "27",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Westbury-on-Trym",
+    lat: 51.492667,
+    lng: -2.613367,
+    spaces: "69",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Callington Road (Shoppers)",
+    lat: 51.430305,
+    lng: -2.549942,
+    spaces: "19",
+    facility: "A",
+    area: "District Car Parks",
+    type: "Free",
+    level: "Surface",
+    cctv: "No",
+  },
+  {
+    name: "Brislington Park & Ride",
+    lat: 51.432781,
+    lng: -2.553396,
+    spaces: "740",
+    facility: "C",
+    area: "Park and Ride",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "Yes",
+  },
+  {
+    name: "Long Ashton Park & Ride",
+    lat: 51.433196,
+    lng: -2.639608,
+    spaces: "533",
+    facility: "C",
+    area: "Park and Ride",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "Yes",
+  },
+  {
+    name: "Portway Park & Ride",
+    lat: 51.48783,
+    lng: -2.658513,
+    spaces: "565",
+    facility: "C",
+    area: "Park and Ride",
+    type: "Pay and Display",
+    level: "Surface",
+    cctv: "Yes",
+  },
+];
+
+    window.carParks = carParks;
+    window.carParkMarkers = [];
+
+    carParks.forEach(p => {
+      const popupHtml = `
+        <strong>${p.name}</strong><br>
+        ${p.area || ""}<br>
+        ${p.spaces ? p.spaces + " spaces<br>" : ""}
+        Type: ${p.type || ""}<br>
+        Level: ${p.level || ""}<br>
+        CCTV: ${p.cctv || ""}<br>
+        <button class="btn-ghost" style="margin-top:4px;padding:4px 8px;"
+                onclick="goToBooking('${p.name.replace(/'/g,"\\'")}')">
+          Book this car park
+        </button>
+      `;
+      const marker = L.marker([p.lat, p.lng]).addTo(map);
+      marker.bindPopup(popupHtml);
+      window.carParkMarkers.push({ data: p, marker });
+    });
+
+    // build table with ALL car parks
+    if (typeof renderImportantCarparkTable === "function") {
+      renderImportantCarparkTable();
+    }
+
+    // fill booking dropdown with ALL car parks (only once)
+    const cpSelect = document.getElementById("bookingCarpark");
+    if (cpSelect && cpSelect.options.length <= 1) {
+      carParks.forEach(p => {
+        const opt = new Option(p.name, p.name);
+        cpSelect.add(opt);
+      });
+    }
+
+    mapInitialised = true;
+  }
+</script>
+
+</body>
+</html>
